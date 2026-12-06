@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Contta",
+    "slug": "contta",
+    "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "scheme": "contta",
+    "icon": "./assets/icon/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Contta usa o Face ID para proteger seus dados financeiros."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F2EE",
+          "dark": {
+            "image": "./assets/icon/splash-icon.png",
+            "backgroundColor": "#0F0F11"
+          }
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.contta.app"
+    },
+    "android": {
+      "package": "com.contta.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-foreground.png",
+        "monochromeImage": "./assets/icon/adaptive-monochrome.png",
+        "backgroundColor": "#16171B"
+      }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "68cf9567-cfed-48d8-ae9c-a60de8cc1e1f"
+      }
+    },
+    "owner": "rodrigoge",
+    "updates": {
+      "url": "https://u.expo.dev/68cf9567-cfed-48d8-ae9c-a60de8cc1e1f",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}
