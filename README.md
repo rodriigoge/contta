@@ -4,6 +4,21 @@ App pessoal de finanças para Android. Reúne saldo, entradas, saídas por categ
 
 É um projeto de uso próprio: não é publicado em loja e é instalado direto por APK.
 
+<table>
+  <tr>
+    <td><img src="docs/screenshots/inicio.png" alt="Tela inicial" width="240"></td>
+    <td><img src="docs/screenshots/extrato.png" alt="Extrato" width="240"></td>
+    <td><img src="docs/screenshots/analise.png" alt="Análise por categoria" width="240"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/cartoes.png" alt="Cartões e faturas" width="240"></td>
+    <td><img src="docs/screenshots/orcamento.png" alt="Orçamento" width="240"></td>
+    <td><img src="docs/screenshots/patrimonio.png" alt="Patrimônio" width="240"></td>
+  </tr>
+</table>
+
+<sub>Telas do protótipo de layout, com dados fictícios.</sub>
+
 ## O que o app faz
 
 - **Início:** saldo em contas, entradas e saídas do mês, para onde foi o dinheiro e últimas transações.
