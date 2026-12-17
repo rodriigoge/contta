@@ -64,6 +64,10 @@ export type Budget = { categoryId: string; monthlyLimit: number };
 export type Connection = {
   id: string;
   connectorName: string | null;
+  /** The bank behind the connector, found by the sync. */
+  institutionName: string | null;
+  /** The user's own name for the connection. */
+  displayName: string | null;
   connectorColor: string | null;
   status: string | null;
   lastSyncedAt: string | null;

@@ -12,7 +12,7 @@ import {
 import { AppState } from 'react-native';
 import { addMonths, currentMonth, monthStart } from '../../shared/dates';
 import * as repo from './repository';
-import { withCashBalances } from './summary';
+import { withCashBalances, withConnectionNames } from './summary';
 import {
   EMPTY_DATA,
   type Category,
@@ -49,6 +49,8 @@ export type FinanceState = FinanceData & {
     rulePattern?: string,
   ) => Promise<number>;
   setBudget: (categoryId: string, limit: number | null) => Promise<void>;
+  /** A name of null goes back to the bank's name. */
+  renameConnection: (itemId: string, name: string | null) => Promise<void>;
 };
 
 const FinanceContext = createContext<FinanceState | null>(null);
@@ -251,10 +253,29 @@ export function FinanceProvider({
     [commit],
   );
 
+  const renameConnection = useCallback(
+    async (itemId: string, name: string | null) => {
+      const trimmed = name?.trim() || null;
+      await repo.renameConnection(itemId, trimmed);
+      const current = dataRef.current;
+      commit({
+        ...current,
+        connections: current.connections.map((c) =>
+          c.id === itemId ? { ...c, displayName: trimmed } : c,
+        ),
+      });
+    },
+    [commit],
+  );
+
   const value = useMemo<FinanceState>(
     () => ({
       ...data,
-      accounts: withCashBalances(data.accounts, data.transactions),
+      accounts: withConnectionNames(
+        withCashBalances(data.accounts, data.transactions),
+        data.connections,
+      ),
+      investments: withConnectionNames(data.investments, data.connections),
       status,
       syncing,
       error,
@@ -267,6 +288,7 @@ export function FinanceProvider({
       deleteEntry,
       setCategory,
       setBudget,
+      renameConnection,
     }),
     [
       data,
@@ -281,6 +303,7 @@ export function FinanceProvider({
       deleteEntry,
       setCategory,
       setBudget,
+      renameConnection,
     ],
   );
 

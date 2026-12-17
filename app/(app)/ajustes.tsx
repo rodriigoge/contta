@@ -22,6 +22,8 @@ import {
   useFinance,
 } from '../../src/features/finance/FinanceProvider';
 import { useLock } from '../../src/features/lock/LockProvider';
+import { connectionName } from '../../src/features/finance/summary';
+import type { Connection } from '../../src/features/finance/types';
 import { syncLabel } from '../../src/shared/dates';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -113,44 +115,13 @@ export default function Settings() {
 
       <View style={{ gap: space.md }}>
         <Text style={[type.section, { color: colors.ink }]}>Conexões</Text>
-        {finance.connections.map((c) => {
-          const name = c.connectorName ?? 'Conexão';
-          return (
-            <Card key={c.id} style={{ gap: space.sm }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={[type.bodyStrong, { color: colors.ink }]}>
-                    {name}
-                  </Text>
-                  <Text style={[type.small, { color: colors.inkSecondary }]}>
-                    {c.lastSyncedAt
-                      ? `Sincronizada ${syncLabel(c.lastSyncedAt)}`
-                      : 'Ainda não sincronizada'}
-                    {c.status && STATUS_LABEL[c.status]
-                      ? ` · ${STATUS_LABEL[c.status]}`
-                      : ''}
-                  </Text>
-                </View>
-                <IconButton
-                  icon="trash"
-                  label={`Remover ${name}`}
-                  onPress={() => unlink(c.id, name)}
-                />
-              </View>
-              {c.lastSyncError ? (
-                <Text style={[type.small, { color: colors.danger }]}>
-                  {c.lastSyncError}
-                </Text>
-              ) : null}
-            </Card>
-          );
-        })}
+        {finance.connections.map((c) => (
+          <ConnectionCard
+            key={c.id}
+            connection={c}
+            onRemove={() => unlink(c.id, connectionName(c))}
+          />
+        ))}
         {finance.connections.length ? (
           <Button
             label="Sincronizar agora"
@@ -245,5 +216,115 @@ export default function Settings() {
         </Card>
       </View>
     </Screen>
+  );
+}
+
+function ConnectionCard({
+  connection: c,
+  onRemove,
+}: {
+  connection: Connection;
+  onRemove: () => void;
+}) {
+  const colors = useColors();
+  const finance = useFinance();
+  const name = connectionName(c);
+  const bankName = c.institutionName ?? c.connectorName ?? 'Conexão';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: string | null) {
+    const value = next?.trim() || null;
+    if (value && value.length > 40) {
+      setError('Use até 40 letras.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await finance.renameConnection(c.id, value === bankName ? null : value);
+      setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível renomear.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card style={{ gap: space.sm }}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={[type.bodyStrong, { color: colors.ink }]}>{name}</Text>
+          <Text style={[type.small, { color: colors.inkSecondary }]}>
+            {c.lastSyncedAt
+              ? `Sincronizada ${syncLabel(c.lastSyncedAt)}`
+              : 'Ainda não sincronizada'}
+            {c.status && STATUS_LABEL[c.status]
+              ? ` · ${STATUS_LABEL[c.status]}`
+              : ''}
+          </Text>
+        </View>
+        {draft === null ? (
+          <IconButton
+            icon="edit"
+            label={`Renomear ${name}`}
+            onPress={() => {
+              setError(null);
+              setDraft(name);
+            }}
+          />
+        ) : null}
+        <IconButton icon="trash" label={`Remover ${name}`} onPress={onRemove} />
+      </View>
+      {draft !== null ? (
+        <View style={{ gap: space.sm }}>
+          <TextField
+            label="Nome da conexão"
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={bankName}
+            maxLength={40}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={() => void save(draft)}
+            error={error}
+          />
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Cancelar"
+                variant="outline"
+                onPress={() => setDraft(null)}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Salvar"
+                icon="check"
+                loading={saving}
+                onPress={() => void save(draft)}
+              />
+            </View>
+          </View>
+          {c.displayName ? (
+            <Button
+              label={`Voltar para ${bankName}`}
+              variant="outline"
+              disabled={saving}
+              onPress={() => void save(null)}
+            />
+          ) : null}
+        </View>
+      ) : null}
+      {c.lastSyncError ? (
+        <Text style={[type.small, { color: colors.danger }]}>
+          {c.lastSyncError}
+        </Text>
+      ) : null}
+    </Card>
   );
 }

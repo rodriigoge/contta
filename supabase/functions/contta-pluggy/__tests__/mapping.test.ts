@@ -1,5 +1,6 @@
 import {
   inferKind,
+  institutionName,
   kindForCategory,
   matchRule,
   normalize,
@@ -167,5 +168,45 @@ describe('kindForCategory', () => {
     expect(kindForCategory('renda', 'expense', categories)).toBe('income');
     expect(kindForCategory(null, 'expense', categories)).toBe('expense');
     expect(kindForCategory('missing', 'transfer', categories)).toBe('transfer');
+  });
+});
+
+describe('institutionName', () => {
+  const bank = (name: string) => ({ type: 'BANK', name });
+  const card = (name: string) => ({ type: 'CREDIT', name });
+
+  it('keeps the name of a single-bank connector', () => {
+    expect(institutionName('Nubank', [bank('Conta')])).toBe('Nubank');
+  });
+
+  it('finds a known bank behind MeuPluggy', () => {
+    expect(
+      institutionName('MeuPluggy', [
+        card('platinum'),
+        bank('Nu Pagamentos S.A. - Instituição de Pagamento (Conta Pré-paga)'),
+      ]),
+    ).toBe('Nubank');
+    expect(
+      institutionName('MeuPluggy', [
+        bank('BANCO DO BRASIL S/A'),
+        card('OUROCARD VISA INTERNATIONAL'),
+      ]),
+    ).toBe('Banco do Brasil');
+    expect(
+      institutionName('MeuPluggy', [
+        bank('CAIXA'),
+        card('CAIXA SIM VISA INTERN CREDITO'),
+      ]),
+    ).toBe('Caixa');
+  });
+
+  it('tidies an unknown bank name', () => {
+    expect(institutionName('MeuPluggy', [bank('BANCO EXEMPLO S/A')])).toBe(
+      'Banco Exemplo',
+    );
+  });
+
+  it('falls back to the connector with no accounts', () => {
+    expect(institutionName('MeuPluggy', [])).toBe('MeuPluggy');
   });
 });

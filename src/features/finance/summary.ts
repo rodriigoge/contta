@@ -10,6 +10,8 @@ import {
   type Account,
   type Budget,
   type Category,
+  type Connection,
+  type Investment,
   type Transaction,
 } from './types';
 
@@ -328,4 +330,34 @@ export function withCashBalances(
   return accounts.map((a) =>
     a.type === 'cash' ? { ...a, balance: round(sums.get(a.id) ?? 0) } : a,
   );
+}
+
+/** The user's name, else the bank found by the sync, else the connector's. */
+export function connectionName(connection: Connection): string {
+  return (
+    connection.displayName?.trim() ||
+    connection.institutionName ||
+    connection.connectorName ||
+    'Conexão'
+  );
+}
+
+/**
+ * Accounts and investments show their connection's current name, so a
+ * rename shows everywhere at once. An investment keeps its own institution
+ * when Pluggy named one other than the connection's.
+ */
+export function withConnectionNames<T extends Account | Investment>(
+  rows: T[],
+  connections: Connection[],
+): T[] {
+  if (!connections.length) return rows;
+  const byId = new Map(connections.map((c) => [c.id, c]));
+  return rows.map((row) => {
+    const connection = row.itemId ? byId.get(row.itemId) : undefined;
+    if (!connection) return row;
+    const generic = [connection.connectorName, connection.institutionName];
+    if (row.institution && !generic.includes(row.institution)) return row;
+    return { ...row, institution: connectionName(connection) };
+  });
 }

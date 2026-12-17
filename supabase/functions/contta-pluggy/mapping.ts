@@ -166,3 +166,62 @@ export function kindForCategory(
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
+
+// Short names for banks whose account names come long or in capitals.
+const KNOWN_BANKS: [RegExp, string][] = [
+  [/\bnu pagamentos\b|\bnubank\b|\bnu financeira\b/, 'Nubank'],
+  [/\bbanco do brasil\b/, 'Banco do Brasil'],
+  [/\bcaixa\b/, 'Caixa'],
+  [/\bitau\b/, 'Itaú'],
+  [/\bbradesco\b/, 'Bradesco'],
+  [/\bsantander\b/, 'Santander'],
+  [/\bbanco inter\b|^inter\b/, 'Inter'],
+  [/\bc6\b/, 'C6 Bank'],
+  [/\bpicpay\b/, 'PicPay'],
+  [/\bmercado pago\b/, 'Mercado Pago'],
+  [/\bbtg\b/, 'BTG Pactual'],
+  [/\bxp\b/, 'XP'],
+  [/\bsicoob\b/, 'Sicoob'],
+  [/\bsicredi\b/, 'Sicredi'],
+  [/\bpagbank\b|\bpagseguro\b/, 'PagBank'],
+  [/\bneon\b/, 'Neon'],
+  [/\bbanco pan\b/, 'Banco Pan'],
+];
+
+const AGGREGATOR = /^meu ?pluggy$/;
+
+function knownBank(text: string): string | null {
+  const plain = normalize(text);
+  return KNOWN_BANKS.find(([pattern]) => pattern.test(plain))?.[1] ?? null;
+}
+
+/** "BANCO XYZ S/A - Conta" → "Banco Xyz". */
+function tidyName(text: string): string {
+  const base = text
+    .split(/\s[-–(]/)[0]
+    .replace(/\bs\.?\/?a\.?$/i, '')
+    .trim();
+  if (base !== base.toUpperCase()) return base;
+  return base.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+}
+
+/**
+ * The bank behind a connection. Connectors of a single bank already carry
+ * its name; aggregators such as MeuPluggy carry their own, so the bank comes
+ * from the account names: a known bank in any of them, else the tidied name
+ * of the first bank account.
+ */
+export function institutionName(
+  connectorName: string | null | undefined,
+  accounts: { type: string; name: string }[],
+): string | null {
+  const connector = connectorName?.trim() || null;
+  if (connector && !AGGREGATOR.test(normalize(connector))) return connector;
+  const banks = accounts.filter((a) => a.type !== 'CREDIT');
+  for (const account of [...banks, ...accounts]) {
+    const known = knownBank(account.name);
+    if (known) return known;
+  }
+  const first = banks[0]?.name.trim();
+  return first ? tidyName(first) : connector;
+}

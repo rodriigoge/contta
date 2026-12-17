@@ -3,6 +3,7 @@ import {
   budgetLines,
   budgetTotals,
   cashBalance,
+  connectionName,
   futureInstallments,
   groupByDay,
   monthTotals,
@@ -13,8 +14,9 @@ import {
   topWithRest,
   totalsByCategory,
   withCashBalances,
+  withConnectionNames,
 } from '../summary';
-import type { Account, Category, Transaction } from '../types';
+import type { Account, Category, Connection, Transaction } from '../types';
 
 const cat = (id: string, kind: Category['kind'] = 'expense'): Category => ({
   id,
@@ -298,5 +300,46 @@ describe('suggestPattern', () => {
   it('keeps the first words without codes', () => {
     expect(suggestPattern('UBER *TRIP 12345')).toBe('uber trip');
     expect(suggestPattern('Padaria Pão Quente Ltda')).toBe('padaria pão');
+  });
+});
+
+describe('connection names', () => {
+  const connection = (partial: Partial<Connection> = {}): Connection => ({
+    id: 'item',
+    connectorName: 'MeuPluggy',
+    institutionName: 'Caixa',
+    displayName: null,
+    connectorColor: null,
+    status: null,
+    lastSyncedAt: null,
+    lastSyncError: null,
+    pluggyUpdatedAt: null,
+    ...partial,
+  });
+
+  it('prefers the user name, then the bank, then the connector', () => {
+    expect(connectionName(connection({ displayName: 'Caixa PF' }))).toBe(
+      'Caixa PF',
+    );
+    expect(connectionName(connection())).toBe('Caixa');
+    expect(connectionName(connection({ institutionName: null }))).toBe(
+      'MeuPluggy',
+    );
+  });
+
+  it('names the accounts after their connection', () => {
+    const rows = withConnectionNames(
+      [
+        account({
+          id: 'cc',
+          type: 'bank',
+          itemId: 'item',
+          institution: 'MeuPluggy',
+        }),
+        account({ id: 'cash', type: 'cash', institution: null }),
+      ],
+      [connection({ displayName: 'Caixa PF' })],
+    );
+    expect(rows.map((r) => r.institution)).toEqual(['Caixa PF', null]);
   });
 });

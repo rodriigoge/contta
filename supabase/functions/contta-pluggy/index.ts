@@ -7,6 +7,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
   inferKind,
+  institutionName,
   kindForCategory,
   pickCategory,
   signedAmount,
@@ -255,10 +256,16 @@ async function syncItem(
     throw new HttpError(404, 'Conexão não cadastrada no Contta.');
   }
 
+  const accounts = await pluggy.list<PluggyAccount>(
+    `/accounts?itemId=${itemId}`,
+  );
+  const institution = institutionName(item.connector?.name, accounts);
+
   await must(
     db.from('contta_items').upsert({
       id: itemId,
       connector_name: item.connector?.name ?? null,
+      institution_name: institution,
       connector_image_url: item.connector?.imageUrl ?? null,
       connector_color: item.connector?.primaryColor
         ? `#${item.connector.primaryColor.replace('#', '')}`
@@ -281,11 +288,6 @@ async function syncItem(
     loadRules(db),
     loadCategories(db),
   ]);
-  const institution = item.connector?.name ?? null;
-
-  const accounts = await pluggy.list<PluggyAccount>(
-    `/accounts?itemId=${itemId}`,
-  );
   await must(
     db.from('contta_accounts').upsert(
       accounts.map((a) => ({

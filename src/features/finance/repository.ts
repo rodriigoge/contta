@@ -106,6 +106,8 @@ const toInvestment = (row: InvestmentRow): Investment => ({
 const toConnection = (row: ItemRow): Connection => ({
   id: row.id,
   connectorName: row.connector_name,
+  institutionName: row.institution_name,
+  displayName: row.display_name,
   connectorColor: row.connector_color,
   status: row.status,
   lastSyncedAt: row.last_synced_at,
@@ -273,6 +275,18 @@ export async function setTransactionCategory(
   if (ruleError)
     fail(ruleError, 'A categoria mudou, mas a regra não foi salva.');
   return data ?? 0;
+}
+
+/** A name of null goes back to the bank's name. */
+export async function renameConnection(
+  itemId: string,
+  name: string | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from('contta_items')
+    .update({ display_name: name })
+    .eq('id', itemId);
+  if (error) fail(error, 'Não foi possível renomear a conexão.');
 }
 
 /** A limit of null removes the budget. */

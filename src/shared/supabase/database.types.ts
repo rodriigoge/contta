@@ -21,7 +21,9 @@ export type ItemRow = {
   connector_image_url: string | null;
   connector_name: string | null;
   created_at: string;
+  display_name: string | null;
   id: string;
+  institution_name: string | null;
   last_sync_error: string | null;
   last_synced_at: string | null;
   pluggy_updated_at: string | null;
